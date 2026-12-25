@@ -1,0 +1,2 @@
+const m = (date, time, cat, home, away, venue) => ({ date, time, cat, home, away, venue }), C = 'FUTBOL CLUB MARTINENC', G = 'CENTRO DEPORTIVO MUNICIPAL DEL GUINARDÓ', K = 'PISTA LA CLOTA';
+export const dades = { matches: { a: m('2027-01-10', '11:45', 'FEM 11 PLATA', C, 'RIVAL A', G), b: m('2027-01-10', '13:00', 'FEM 15 OR', C, 'RIVAL B', G), c: m('2027-01-09', '10:00', 'INFANTIL PLATA 4', C + ' B', 'RIVAL C', K), d: m('2027-01-09', '12:15', 'FEM 17 PLATA', 'RIVAL D', C, 'PAVELLÓ D') }, people: { x: { name: 'A. P.', role: 'Entrenador/a', teams: ['fem-11', 'fem-15'] } } };

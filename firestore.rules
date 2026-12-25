@@ -1,0 +1,33 @@
+rules_version = '2';
+// Qui pot veure i canviar les dades. Es publica a Firebase > Firestore > Regles.
+// Tenir un compte no dona accés: cal un document usuaris/{uid} amb rol admin, editor o lector.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function rol() {
+      return request.auth == null ? 'cap'
+        : get(/databases/$(database)/documents/usuaris/$(request.auth.uid)).data.rol;
+    }
+    function pot(rols) { return request.auth != null && rol() in rols; }
+
+    match /usuaris/{uid} {
+      allow get: if request.auth != null && (request.auth.uid == uid || pot(['admin']));
+      allow list: if pot(['admin']);
+      // Ningú es pot canviar el rol a si mateix: així sempre queda almenys un administrador.
+      allow create, update: if request.auth != null && request.auth.uid != uid && pot(['admin'])
+        && request.resource.data.keys().hasOnly(['nom', 'correu', 'rol'])
+        && request.resource.data.keys().hasAll(['nom', 'correu', 'rol'])
+        && request.resource.data.nom is string && request.resource.data.nom.size() <= 80
+        && request.resource.data.correu is string
+        && request.resource.data.rol in ['admin', 'editor', 'lector', 'cap'];
+      allow delete: if false;
+    }
+
+    match /{col}/{id} {
+      function dades() {
+        return col in ['matches', 'people', 'teams', 'venues', 'blocks', 'config', 'notes', 'opens', 'log'];
+      }
+      allow read: if dades() && pot(['admin', 'editor', 'lector']);
+      allow write: if dades() && pot(['admin', 'editor']);
+    }
+  }
+}

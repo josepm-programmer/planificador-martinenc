@@ -45,6 +45,11 @@ try {
   assert.equal(conflicte, 'canviat'); assert.equal((await llegeix('matches/' + id)).b.fields.x, undefined); ok('no trepitja el canvi que ha fet una altra persona');
   await e.context().setOffline(true); await mou(e, '20:20'); await espera(e, '#toast', 'No s’ha desat res'); await e.context().setOffline(false); assert.equal((await llegeix('matches/' + id)).b.fields.plan, undefined); await e.click('#d-m [data-close] >> visible=true'); ok('sense connexió avisa i no desa res');
 
+  await posa('matches/xoc', { date: '2027-01-09', time: '10:00', cat: 'FEM 19 OR', home: 'FUTBOL CLUB MARTINENC', away: 'RIVAL X', venue: 'PISTA LA CLOTA' }); await posa('matches/xoc2', { date: '2027-01-09', time: '10:30', cat: 'FEM 21 OR', home: 'RIVAL Y', away: 'FUTBOL CLUB MARTINENC', venue: 'PAVELLÓ Y' });
+  assert(!(await e.textContent('#day')).includes('Qui no pot compartir')); assert.equal(await e.$$eval('.m[data-id="xoc2"].x2', x => x.length), 0); ok('els conflictes potencials no es marquen');
+  await j(`${FS}/people/xoc`, { method: 'PATCH', body: { fields: { name: { stringValue: 'P. X.' }, role: { stringValue: 'Jugador/a' }, teams: { arrayValue: { values: ['fem-19', 'fem-21'].map(t => ({ stringValue: t })) } } } } });
+  await e.waitForSelector('.m[data-id="xoc2"].x2'); await espera(e, 'ul.is', 'P. X.'); ok('una incompatibilitat apuntada es marca al calendari i a la llista');
+
   // regles, sense passar per la pantalla
   const tok = async x => ({ authorization: 'Bearer ' + (await j(`${AU}/identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=demo`, { method: 'POST', headers: { authorization: '' }, body: { email: x + '@prova.cat', password: x + '-123', returnSecureToken: true } })).b.idToken });
   const L = await tok('lector'), E = await tok('editor'), I = con(fora), no = { authorization: '' }, uids = (await llegeix('usuaris')).b.documents.map(d => [d.fields.correu.stringValue, d.name.split('/').at(-1)]), uid = x => uids.find(u => u[0].startsWith(x))[1];
@@ -55,7 +60,7 @@ try {
   assert.equal((await llegeix('matches', L)).st, 200); assert.equal((await posa('notes/x', { text: 'b' }, E)).st, 200); ok('permès: consultar i editar amb rol');
 
   await a.selectOption('#u-list select[aria-label="Permís de Edita"]', 'cap'); await espera(e, '#l-msg', 'no té accés'); assert(await e.isHidden('#app')); await prohibit('llegir després de treure l’accés', llegeix('matches', E)); ok('treure l’accés fa fora l’usuari a l’instant');
-  const [d] = await Promise.all([a.waitForEvent('download'), a.click('#c-baixa')]), copia = JSON.parse(fs.readFileSync(await d.path())); assert.equal(Object.keys(copia.matches).length, Object.keys(dades.matches).length); ok('baixa la còpia de seguretat');
+  const [d] = await Promise.all([a.waitForEvent('download'), a.click('#c-baixa')]), copia = JSON.parse(fs.readFileSync(await d.path())); assert.equal(Object.keys(copia.matches).length, Object.keys(dades.matches).length + 2); ok('baixa la còpia de seguretat');
   await a.click('#b-surt'); await a.waitForSelector('#lf'); assert(await a.isHidden('#app')); ok('sortir');
   assert.deepEqual(errs, []); ok('sense errors a la pàgina');
 } catch (x) { console.error('FALLA després de', n, x, errs); process.exitCode = 1; } finally { await br.close(); srv.close(); }
